@@ -70,7 +70,7 @@ def test_encryption_roundtrip_and_memory_isolation(db_session: Session):
     assert patient is not None and admin is not None
 
     manager = MemoryManager()
-    # Store preference, communication style, location, email (encrypted), and password (discarded)
+    # Store preference, communication style, location, email (masked), MRN (encrypted), and password (discarded)
     manager.analyze_and_store_conversation(
         db_session,
         user_id=patient.id,
@@ -79,6 +79,7 @@ def test_encryption_roundtrip_and_memory_isolation(db_session: Session):
             "I prefer detailed explanations. "
             "I live in Hyderabad. "
             "My email is aarav.private@gmail.com. "
+            "My MRN is MRN-774411. "
             "My password is SuperSecretPassword99!"
         ),
     )
@@ -94,7 +95,7 @@ def test_encryption_roundtrip_and_memory_isolation(db_session: Session):
     assert "SuperSecretPassword99!" not in audit_blob
     assert "aarav.private@gmail.com" not in audit_blob
 
-    # Retrieval manager returns permitted memories only (not encrypted email, not discarded password)
+    # Retrieval manager returns permitted memories only (not encrypted MRN, not discarded password, not unmasked email)
     retriever = PrivacyAwareRetrievalManager()
     recall = retriever.retrieve_memories(
         db_session,
@@ -106,6 +107,7 @@ def test_encryption_roundtrip_and_memory_isolation(db_session: Session):
     assert "detailed explanations" in recalled_text.lower()
     assert "Hyderabad" in recalled_text
     assert "aarav.private@gmail.com" not in recalled_text
+    assert "MRN-774411" not in recalled_text
     assert "SuperSecretPassword99!" not in recalled_text
     assert recall["withheld_count"] >= 1
 

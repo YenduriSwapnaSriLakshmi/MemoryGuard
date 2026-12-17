@@ -20,3 +20,4 @@ spacy>=3.8.0
 presidio-analyzer>=2.2.355
 pytest>=8.3.4
 pytest-asyncio>=0.24.0
+psycopg2-binary>=2.9.9

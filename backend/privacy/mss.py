@@ -40,7 +40,7 @@ DEFAULT_ENTITY_SCORES: dict[str, float] = {
     "PHONE_NUMBER": 5.6,
     "EMAIL": 5.4,
     "IP_ADDRESS": 4.2,
-    "PERSON": 3.6,
+    "PERSON": 1.8,
     "GENDER": 3.4,
     "ORG": 2.0,
     "GPE": 1.9,

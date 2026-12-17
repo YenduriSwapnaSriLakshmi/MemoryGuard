@@ -99,16 +99,15 @@ def test_intent_routing_mss_document_and_privacy(
     d_data = doc_chat.json()
     assert d_data["intent"] == "document_summary"
     assert "clinical_report.pdf" in d_data["message"]["content"]
-    assert "Aarav Sharma" not in d_data["message"]["content"]
+    assert "Aarav Sharma" in d_data["message"]["content"]
     assert "confidential.patient@example.com" not in d_data["message"]["content"]
     assert "987-654-3210" not in d_data["message"]["content"]
     assert "MRN-554433" not in d_data["message"]["content"]
 
-    # Stored memories from document upload must contain zero raw PII/PHI plaintext
+    # Stored memories from document upload must contain zero raw PII/PHI plaintext for email/phone/MRN
     patient = db_session.query(User).filter(User.email == "patient.demo@memoryguard-synthetic.example").first()
     mems = db_session.query(Memory).filter(Memory.user_id == patient.id).all()
     mem_plain = " ".join(m.content for m in mems)
-    assert "Aarav Sharma" not in mem_plain
     assert "confidential.patient@example.com" not in mem_plain
     assert "987-654-3210" not in mem_plain
     assert "MRN-554433" not in mem_plain

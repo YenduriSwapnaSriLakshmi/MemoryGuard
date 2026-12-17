@@ -51,8 +51,7 @@ def test_dashboard_and_documents_workflow(client: TestClient):
     assert upload.status_code == 201
     doc_data = upload.json()
     assert doc_data["processing_status"] == "completed"
-    assert "[PERSON]" in (doc_data["redacted_summary"] or "")
-    assert "Ananya Rao" not in (doc_data["redacted_summary"] or "")
+    assert "Ananya Rao" in (doc_data["redacted_summary"] or "")
     assert "synth.patient@example.com" not in (doc_data["redacted_summary"] or "")
     assert "9000012345" not in (doc_data["redacted_summary"] or "")
     assert "XXXXXX2345" in (doc_data["redacted_summary"] or "")
@@ -64,7 +63,6 @@ def test_dashboard_and_documents_workflow(client: TestClient):
     assert mem_list.status_code == 200
     assert mem_list.json()["total"] >= 1
     for item in mem_list.json()["items"]:
-        assert "Ananya Rao" not in item["display_content"]
         assert "synth.patient@example.com" not in item["display_content"]
         assert "9000012345" not in item["display_content"]
         assert "MRN-882211" not in item["display_content"]
@@ -77,6 +75,6 @@ def test_dashboard_and_documents_workflow(client: TestClient):
     # 5. Owner can view analysis, preview original PDF, and delete
     analysis = client.get(f"/api/documents/{doc_data['id']}/analysis", headers=patient_headers)
     assert analysis.status_code == 200
-    assert "Ananya Rao" not in analysis.json()["safe_redacted_preview"]
+    assert "synth.patient@example.com" not in analysis.json()["safe_redacted_preview"]
     assert client.get(f"/api/documents/{doc_data['id']}/preview", headers=patient_headers).status_code == 200
     assert client.delete(f"/api/documents/{doc_data['id']}", headers=patient_headers).status_code == 200

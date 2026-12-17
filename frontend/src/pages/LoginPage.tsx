@@ -42,7 +42,7 @@ export const LoginPage: React.FC = () => {
         <div>
           <h2 className="text-lg font-semibold text-slate-900">Sign in to your account</h2>
           <p className="text-sm text-slate-500 mt-1">
-            Access your policies, claims, medical documents, and AI assistant.
+            Access your medical documents, protected AI memories, and privacy assistant.
           </p>
         </div>
 

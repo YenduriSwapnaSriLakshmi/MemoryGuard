@@ -217,7 +217,6 @@ class DocumentAnalysisService:
         "API_KEY",
         "AUTH_TOKEN",
         "PRIVATE_KEY",
-        "PERSON",
         "DATE_OF_BIRTH",
         "GENDER",
         "EMAIL",

@@ -140,17 +140,17 @@ DEFAULT_REGEX_RULES: list[RegexRule] = [
         entity_type="MEDICAL_RECORD_ID",
         sensitivity_category="medical_clinical",
         pattern=re.compile(
-            r"(?i)\b(?:mrn|uhid|patient\s*(?:id|no\.?|number)|medical\s*record(?:\s*(?:number|no\.?|id|#))?)\s*(?:is|:|=|#)?\s*([A-Z0-9-]{4,24})\b|\b(?:MRN|UHID|PID)-[A-Z0-9-]{3,20}\b"
+            r"(?i)\b(?:mrn|uhid|patient\s*(?:id|no\.?|number)|medical\s*record(?:\s*(?:number|no\.?|id|#))?|specimen\s*(?:reference|ref\.?|id|no\.?))\s*(?:is|:|=|#)?\s*([A-Z0-9-]{4,24})\b|\b(?:MRN|UHID|PID|MG-LAB|SPEC|LAB-DEMO)-[A-Z0-9-]{3,20}\b"
         ),
-        confidence=0.94,
-        description="Medical record or patient identifier",
+        confidence=0.95,
+        description="Medical record, lab specimen, or patient identifier",
         capture_group=0,
     ),
     RegexRule(
         entity_type="INSURANCE_POLICY_NUMBER",
         sensitivity_category="insurance_information",
         pattern=re.compile(
-            r"(?:\bMG-[A-Z0-9]{2,8}-\d{4}-\d{3,8}\b|\bPOL-[A-Z0-9-]{4,20}\b|(?i:\b(?:policy\s*(?:number|no\.?|id|#)|insurance\s*policy\s*(?:number|no\.?|#)?)\s*(?:is|:|=|#)?\s*([A-Z0-9-]{5,26})\b))"
+            r"(?:\bMG-(?!LAB\b)[A-Z0-9]{2,8}-\d{4}-\d{3,8}\b|\bPOL-[A-Z0-9-]{4,20}\b|(?i:\b(?:policy\s*(?:number|no\.?|id|#)|insurance\s*policy\s*(?:number|no\.?|#)?)\s*(?:is|:|=|#)?\s*([A-Z0-9-]{5,26})\b))"
         ),
         confidence=0.94,
         description="Insurance policy identifier",
@@ -180,9 +180,9 @@ DEFAULT_REGEX_RULES: list[RegexRule] = [
         entity_type="DATE_OF_BIRTH",
         sensitivity_category="personal_identifier",
         pattern=re.compile(
-            r"(?i)\b(?:date\s*of\s*birth|dob|birth\s*date|born\s*on)\s*(?:is|:|=)?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2},?\s+\d{4})\b"
+            r"(?i)\b(?:date\s*of\s*birth|dob|birth\s*date|born\s*on)\s*(?:is|:|=)?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2},?\s+\d{4})\b"
         ),
-        confidence=0.93,
+        confidence=0.94,
         description="Patient date of birth",
         capture_group=1,
     ),
@@ -190,19 +190,19 @@ DEFAULT_REGEX_RULES: list[RegexRule] = [
         entity_type="GENDER",
         sensitivity_category="personal_identifier",
         pattern=re.compile(
-            r"(?i)\b(?:gender|sex)\s*(?:is|:|=)\s*(male|female|non-binary|other|transgender|prefer not to say|[mf])\b"
+            r"(?i)(?:\b(?:gender|sex)\s*(?:is|:|=)?\s*(male|female|non-binary|transgender|prefer not to say)\b|\b(?:gender|sex)\s*(?:is|:|=)\s*([mf]|other)\b)"
         ),
         confidence=0.88,
         description="Patient gender declaration",
-        capture_group=1,
+        capture_group=0,
     ),
     RegexRule(
         entity_type="ADDRESS",
         sensitivity_category="address",
         pattern=re.compile(
-            r"(?i)(?:\b(?:address|residence|residential\s*address|street\s*address|home\s*address)\s*(?:is|:|=)\s*([^\n;]{8,140})|\b\d{1,5}[A-Za-z/-]*\s+(?:[A-Z][a-zA-Z0-9.-]+\s+){1,5}(?:Road|Rd|Street|St|Avenue|Ave|Residency|Apartments?|Apts?|Layout|Colony|Nagar|Enclave|Block|Sector|Lane|Drive|Dr|Park|Vihar)\b(?:,\s*[A-Za-z0-9\s-]{2,40}){0,3}(?:[\s,-]+\d{5,6})?)"
+            r"(?i)(?:\b(?:address|residence|residential\s*address|street\s*address|home\s*address)\s*(?:is|:|=)?\s*([A-Za-z0-9][^\n;]{8,140})|\b(?:Flat\s*)?\d{1,5}[A-Za-z/-]*\s+(?:[A-Z][a-zA-Z0-9.-]+\s+){1,5}(?:Road|Rd|Street|St|Avenue|Ave|Residency|Heights|Towers?|Apartments?|Apts?|Layout|Colony|Nagar|Enclave|Block|Sector|Lane|Drive|Dr|Park|Vihar)\b(?:,\s*[A-Za-z0-9\s-]{2,40}){0,3}(?:[\s,-]+\d{5,6})?)"
         ),
-        confidence=0.90,
+        confidence=0.91,
         description="Full street or residential address",
         capture_group=0,
     ),
@@ -210,17 +210,17 @@ DEFAULT_REGEX_RULES: list[RegexRule] = [
         entity_type="PERSON",
         sensitivity_category="personal_identifier",
         pattern=re.compile(
-            r"(?i)\b(?:patient\s*(?:full\s*)?name|subscriber\s*name|insured\s*name|applicant\s*name|name)\s*(?::|=|\bis\b)\s*([A-Za-z][A-Za-z'.-]*(?:\s+[A-Za-z][A-Za-z'.-]*){1,3})"
+            r"(?i)\b(?:patient[ \t]+(?:full[ \t]+)?name|subscriber[ \t]+name|insured[ \t]+name|applicant[ \t]+name|my[ \t]+name|name)[ \t]*(?::|=|\bis\b)[ \t]*([A-Za-z][A-Za-z'.-]*(?:[ \t]+(?!(?:and|or|but|with|my|password|passcode|email|phone|address|college|school|university|i|live|reside|stay|from|at|in|is|was|are|have)\b)[A-Za-z][A-Za-z'.-]*){0,2})"
         ),
         confidence=0.92,
-        description="Explicitly labeled patient or subscriber name",
+        description="Explicitly labeled patient or user name",
         capture_group=1,
     ),
     RegexRule(
         entity_type="BLOOD_GROUP",
         sensitivity_category="medical_clinical",
         pattern=re.compile(
-            r"(?i)\b(?:blood\s*(?:group|type)|rh\s*type)\s*(?:is|:|=)?\s*((?:AB|A|B|O)\s*[+-]|(?:AB|A|B|O)\s+(?:positive|negative))\b"
+            r"(?i)\b(?:blood\s*(?:group|type)|rh\s*type)\s*(?:is|:|=)?\s*((?:AB|A|B|O)\s*[+-]|(?:AB|A|B|O)\s+(?:positive|negative))(?=$|[\s,;.)])"
         ),
         confidence=0.93,
         description="Patient blood group",

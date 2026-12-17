@@ -22,7 +22,6 @@ _SENSITIVE_REDACT_TYPES = {
     "API_KEY",
     "AUTH_TOKEN",
     "PRIVATE_KEY",
-    "PERSON",
     "DATE_OF_BIRTH",
     "EMAIL",
     "PHONE_NUMBER",
@@ -99,13 +98,16 @@ class ContextBuilder:
         ):
             return "mss_analysis"
 
-        # 2. Conversational memory recall
+        # 2. Conversational memory recall (tolerant of common phrasing/typos)
         if any(
             phrase in lower
             for phrase in (
                 "remember about me",
+                "remmebr about me",
                 "do you remember",
+                "do you remmebr",
                 "know about me",
+                "about me",
                 "my memories",
                 "my preferences",
             )
@@ -170,7 +172,6 @@ class ContextBuilder:
         )
 
         context_snapshot: dict[str, Any] = {
-            "user_name": user.full_name,
             "request_type": request_type,
             "memories": retrieval_outcome["memories"],
             "memory_retrieval_meta": {
@@ -179,6 +180,8 @@ class ContextBuilder:
                 "expired_skipped": retrieval_outcome["expired_count"],
             },
         }
+        if request_type not in {"memory_recall", "mss_analysis"}:
+            context_snapshot["user_name"] = user.full_name
 
         # Intent-scoped context injection: NEVER inject insurance policies unless intent is policy_inquiry
         if request_type == "mss_analysis":

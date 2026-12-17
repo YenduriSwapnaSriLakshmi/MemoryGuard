@@ -101,7 +101,7 @@ def _register_custom_presidio_recognizers(engine: Any) -> None:
         patterns=[
             Pattern(
                 name="mg_policy_number",
-                regex=r"\bMG-[A-Z0-9]{2,8}-\d{4}-\d{3,8}\b|\bPOL-[A-Z0-9-]{4,20}\b",
+                regex=r"\bMG-(?!LAB\b)[A-Z0-9]{2,8}-\d{4}-\d{3,8}\b|\bPOL-[A-Z0-9-]{4,20}\b",
                 score=0.92,
             )
         ],
@@ -113,11 +113,11 @@ def _register_custom_presidio_recognizers(engine: Any) -> None:
         patterns=[
             Pattern(
                 name="mrn_id",
-                regex=r"\b(?:MRN|UHID|PID)-[A-Z0-9-]{3,20}\b",
-                score=0.93,
+                regex=r"\b(?:MRN|UHID|PID|MG-LAB|SPEC|LAB-DEMO)-[A-Z0-9-]{3,20}\b",
+                score=0.94,
             )
         ],
-        context=["mrn", "uhid", "patient", "medical", "record", "hospital"],
+        context=["mrn", "uhid", "patient", "medical", "record", "hospital", "specimen", "lab"],
     )
     claim_recognizer = PatternRecognizer(
         supported_entity="MG_CLAIM_ID",

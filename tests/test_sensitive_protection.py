@@ -140,7 +140,7 @@ def test_document_upload_protection_mask_encrypt_discard_and_isolation(
     assert doc_analysis.status_code == 200
     a_body = doc_analysis.json()
     ent_types = {e["entity_type"]: e["policy_action"] for e in a_body["entity_analyses"]}
-    assert ent_types.get("PERSON") == "MASK"
+    assert ent_types.get("PERSON") == "STORE"
     assert ent_types.get("EMAIL") == "MASK"
     assert ent_types.get("PHONE_NUMBER") == "MASK"
     assert ent_types.get("ADDRESS") == "MASK"
@@ -150,10 +150,9 @@ def test_document_upload_protection_mask_encrypt_discard_and_isolation(
     assert ent_types.get("PASSWORD") == "DISCARD"
     assert ent_types.get("API_KEY") == "DISCARD"
 
-    # Zero plaintext sensitive values in redacted preview or entity analysis response
+    # Zero plaintext sensitive values (email/phone/address/IDs/secrets) in redacted preview or entity analysis response
     serialized_analysis = str(a_body)
     for sensitive in (
-        "Ananya Rao",
         "ananya.rao@example.com",
         "9000012345",
         "12 Sample Residency, Hyderabad",
@@ -186,7 +185,6 @@ def test_document_upload_protection_mask_encrypt_discard_and_isolation(
     db_plain_blob = " ".join((m.content or "") + " " + (m.safe_summary or "") for m in memories)
     db_full_blob = db_plain_blob + " " + " ".join((m.encrypted_payload or "") for m in memories)
     for sensitive in (
-        "Ananya Rao",
         "ananya.rao@example.com",
         "9000012345",
         "12 Sample Residency, Hyderabad",
@@ -219,7 +217,6 @@ def test_document_upload_protection_mask_encrypt_discard_and_isolation(
     assert chat_resp.status_code == 200
     llm_prompt_blob = "\n".join(m["content"] for m in captured_prompts[-1])
     for sensitive in (
-        "Ananya Rao",
         "ananya.rao@example.com",
         "9000012345",
         "MRN-887766",
@@ -233,11 +230,10 @@ def test_document_upload_protection_mask_encrypt_discard_and_isolation(
     assert dash_resp.status_code == 200
     dash = dash_resp.json()
     assert dash["metrics"]["total_documents_processed"] >= 1
-    assert dash["metrics"]["entities_masked"] >= 3
+    assert dash["metrics"]["entities_masked"] >= 2
     assert dash["metrics"]["entities_encrypted"] >= 2
     assert dash["metrics"]["entities_discarded"] >= 2
     assert len(dash["document_privacy_analysis"]) >= 5
-    assert "Ananya Rao" not in str(dash)
     assert "MRN-887766" not in str(dash)
 
 
@@ -268,7 +264,7 @@ def test_ocr_image_protection_pipeline(
     assert res.status_code == 201
     data = res.json()
     assert data["extraction_method"] == "tesseract_ocr"
-    assert "[PERSON]" in (data["redacted_summary"] or "")
+    assert "Riya Verma" in (data["redacted_summary"] or "")
     assert "XXXXXX7777" in (data["redacted_summary"] or "")
     assert "ImageSecret99" not in (data["redacted_summary"] or "")
 
@@ -308,3 +304,30 @@ def test_false_positives_false_negatives_and_log_scrubbing():
     assert "secret.user@example.com" not in record.msg
     assert "9000012345" not in record.msg
     assert "sk-1234567890abcdef" not in record.msg
+
+
+def test_multi_clause_chat_splits_name_password_location_and_college(db_session: Session):
+    patient = db_session.query(User).filter(User.role == "patient").first()
+    assert patient is not None
+
+    msg = (
+        "My name is swapna and password is 23456hoiuj and I live in hyderabad "
+        "and my college is cvr college of Engineering"
+    )
+    manager = MemoryManager()
+    outcomes = manager.analyze_and_store_conversation(db_session, user_id=patient.id, user_message=msg)
+    actions = {o["decision"]["action"] for o in outcomes}
+    assert "DISCARD" in actions
+    assert "STORE" in actions
+
+    recall = PrivacyAwareRetrievalManager().retrieve_memories(
+        db_session,
+        authenticated_user_id=patient.id,
+        query="what do you remmebr about me",
+    )
+    recalled_blob = "\n".join(m["content"] for m in recall["memories"])
+    assert "hyderabad" in recalled_blob.lower()
+    assert "cvr college of engineering" in recalled_blob.lower()
+    assert "swapna" in recalled_blob.lower()
+    assert "23456hoiuj" not in recalled_blob
+

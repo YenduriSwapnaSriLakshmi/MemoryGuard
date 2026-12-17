@@ -190,6 +190,7 @@ class DocumentService:
             entity_counts: dict[str, int] = {}
             action_counts: dict[str, int] = {"STORE": 0, "MASK": 0, "ENCRYPT": 0, "TEMPORARY": 0, "DISCARD": 0}
             category_set: set[str] = set()
+            protected_detections: list[dict[str, Any]] = []
 
             for det in detections:
                 etype = str(det["type"])
@@ -202,8 +203,14 @@ class DocumentService:
                 ent_mss = self.mss_calculator.calculate_for_entity(det)
                 ent_dec = self.policy_engine.evaluate(ent_mss, [det], memory_category=ecat)
                 action_counts[ent_dec.action] = action_counts.get(ent_dec.action, 0) + 1
+                if ent_dec.action != "STORE":
+                    protected_detections.append(det)
 
-                masked_lbl = format_masked_entity(etype, str(det.get("entity", "")))
+                masked_lbl = (
+                    format_masked_entity(etype, str(det.get("entity", "")))
+                    if ent_dec.action != "STORE"
+                    else "[STORED_ALLOWED]"
+                )
                 db.add(
                     DocumentEntityAnalysis(
                         document_id=doc.id,
@@ -230,8 +237,8 @@ class DocumentService:
                     document_id=doc.id,
                 )
 
-                # Safe masked preview for UI & LLM context — never exposes unmasked PII or secrets
-                masked_preview = HybridDetector.mask_text(extracted_text, detections)
+                # Safe masked preview for UI & LLM context — redacts/masks all non-STORE entities
+                masked_preview = HybridDetector.mask_text(extracted_text, protected_detections)
                 doc.redacted_summary = masked_preview[:1200] + ("..." if len(masked_preview) > 1200 else "")
                 if enc is not None:
                     doc.encrypted_extracted_text = enc.encrypt(extracted_text)

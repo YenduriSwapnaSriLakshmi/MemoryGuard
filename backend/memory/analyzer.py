@@ -62,10 +62,10 @@ _COMMUNICATION_PATTERNS = [
 ]
 
 _EDUCATION_OCCUPATION_PATTERNS = [
-    re.compile(r"(?i)\bi\s+am\s+(?:studying|majoring\s+in|a\s+student\s+of)\s+"),
-    re.compile(r"(?i)\bi\s+study\s+"),
+    re.compile(r"(?i)\bi\s+am\s+(?:studying|majoring\s+in|a\s+student\s+of|at)\s+"),
+    re.compile(r"(?i)\bi\s+study\s+(?:at|in)?\s*"),
     re.compile(r"(?i)\bi\s+work\s+(?:as|at|in)\s+"),
-    re.compile(r"(?i)\bmy\s+(?:major|degree|profession|occupation|job)\s+is\s+"),
+    re.compile(r"(?i)\bmy\s+(?:major|degree|profession|occupation|job|college|university|school|branch|course|company)\s+is\s+"),
 ]
 
 _LOCATION_PATTERNS = [
@@ -95,8 +95,12 @@ class MemoryAnalyzer:
 
     @staticmethod
     def _split_sentences(text: str) -> list[str]:
-        parts = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
-        return [p.strip() for p in parts if p and p.strip()]
+        parts = re.split(
+            r"(?<=[.!?])\s+|\n+|;\s+|\s*,?\s+\band\s+(?=(?:my\s+|i\s+|i'm\s+|password\b|passcode\b|api[_-]?key\b|email\b|phone\b|mobile\b|address\b|dob\b|mrn\b|patient\b|policy\b|diagnosis\b))",
+            text.strip(),
+            flags=re.IGNORECASE,
+        )
+        return [p.strip(" ,;") for p in parts if p and p.strip(" ,;")]
 
     @staticmethod
     def _is_transient_question(sentence: str) -> bool:
@@ -127,8 +131,10 @@ class MemoryAnalyzer:
         if "contact_information" in det_categories:
             return "contact_information", "Contact information disclosure detected"
 
-        if any(p.search(sentence) for p in _NAME_PATTERNS) or "PERSON" in det_types or "DATE_OF_BIRTH" in det_types:
-            return "personal_identifier", "Personal identity field requiring masking or encryption"
+        if any(p.search(sentence) for p in _NAME_PATTERNS):
+            return "general_preference", "User or patient name permitted for memory storage"
+        if "DATE_OF_BIRTH" in det_types or "GENDER" in det_types:
+            return "personal_identifier", "Personal identity attribute requiring masking or encryption"
 
         if any(p.search(sentence) for p in _COMMUNICATION_PATTERNS):
             return "communication_preference", "Communication preference statement"

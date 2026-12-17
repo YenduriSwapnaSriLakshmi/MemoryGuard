@@ -1,10 +1,10 @@
+
 """FastAPI application entry point for MemoryGuard Healthcare Insurance Platform."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,26 +27,6 @@ from backend.memory.lifecycle import periodic_expiration_worker
 logger = logging.getLogger("memoryguard")
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Initialize database schema, sanitized logging, storage, and background lifecycle expiration worker."""
-    install_sensitive_log_filter()
-    settings = get_settings()
-    _ = settings.storage_path
-    Base.metadata.create_all(bind=get_engine())
-    logger.info("Starting %s in %s mode", settings.app_name, settings.app_env)
-    lifecycle_task = asyncio.create_task(periodic_expiration_worker(interval_seconds=1800))
-    try:
-        yield
-    finally:
-        lifecycle_task.cancel()
-        try:
-            await lifecycle_task
-        except asyncio.CancelledError:
-            pass
-        logger.info("Shutting down %s", settings.app_name)
-
-
 def create_app() -> FastAPI:
     settings = get_settings()
 
@@ -57,7 +37,6 @@ def create_app() -> FastAPI:
             "MemoryGuard privacy layer for conversational AI memory."
         ),
         version="1.0.0",
-        lifespan=lifespan,
     )
 
     app.add_middleware(
@@ -67,6 +46,35 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+    @app.on_event("startup")
+    async def startup_event():
+        install_sensitive_log_filter()
+        _ = settings.storage_path
+        Base.metadata.create_all(bind=get_engine())
+
+        logger.info(
+            "Starting %s in %s mode",
+            settings.app_name,
+            settings.app_env,
+        )
+
+        app.state.lifecycle_task = asyncio.create_task(
+            periodic_expiration_worker(interval_seconds=1800)
+        )
+
+    @app.on_event("shutdown")
+    async def shutdown_event():
+        lifecycle_task = getattr(app.state, "lifecycle_task", None)
+
+        if lifecycle_task is not None:
+            lifecycle_task.cancel()
+            try:
+                await lifecycle_task
+            except asyncio.CancelledError:
+                pass
+
+        logger.info("Shutting down %s", settings.app_name)
 
     app.include_router(auth.router)
     app.include_router(healthcare.router)

@@ -248,7 +248,6 @@ def logout(
     db.commit()
     return {"message": "Logged out successfully."}
 
-
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     return _serialize_user(current_user)

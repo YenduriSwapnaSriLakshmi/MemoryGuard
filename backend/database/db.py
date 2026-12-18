@@ -1,3 +1,4 @@
+
 """SQLAlchemy database engine, session factory, and base declarative class."""
 
 from __future__ import annotations
@@ -13,16 +14,14 @@ from backend.config import get_settings
 
 
 def utc_now() -> datetime:
-    """Return timezone-aware UTC datetime."""
     return datetime.now(timezone.utc)
 
 
 class Base(DeclarativeBase):
-    """Declarative base for all MemoryGuard ORM models."""
+    pass
 
 
 def create_db_engine(database_url: str | None = None, echo: bool | None = None) -> Engine:
-    """Create a configured SQLAlchemy engine for MySQL 8+ (or SQLite in isolated tests)."""
     settings = get_settings()
     url = database_url or settings.database_url
     use_echo = settings.db_echo if echo is None else echo
@@ -39,9 +38,9 @@ def create_db_engine(database_url: str | None = None, echo: bool | None = None) 
         url,
         echo=use_echo,
         pool_pre_ping=True,
-        pool_recycle=3600,
-        pool_size=10,
-        max_overflow=20,
+        pool_recycle=300,
+        pool_size=2,
+        max_overflow=1,
         future=True,
     )
 
@@ -51,7 +50,6 @@ _SessionLocal: sessionmaker[Session] | None = None
 
 
 def get_engine() -> Engine:
-    """Return lazily initialized singleton database engine."""
     global _engine
     if _engine is None:
         _engine = create_db_engine()
@@ -59,7 +57,6 @@ def get_engine() -> Engine:
 
 
 def get_session_factory() -> sessionmaker[Session]:
-    """Return lazily initialized sessionmaker bound to singleton engine."""
     global _SessionLocal
     if _SessionLocal is None:
         _SessionLocal = sessionmaker(
@@ -72,10 +69,10 @@ def get_session_factory() -> sessionmaker[Session]:
 
 
 def configure_database(database_url: str) -> None:
-    """Reconfigure engine and session factory (primarily for tests)."""
     global _engine, _SessionLocal
     if _engine is not None:
         _engine.dispose()
+
     _engine = create_db_engine(database_url=database_url)
     _SessionLocal = sessionmaker(
         bind=_engine,
@@ -86,7 +83,6 @@ def configure_database(database_url: str) -> None:
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency providing a transactional database session."""
     db = get_session_factory()()
     try:
         yield db

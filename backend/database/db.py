@@ -27,6 +27,11 @@ def create_db_engine(database_url: str | None = None, echo: bool | None = None) 
     url = database_url or settings.database_url
     use_echo = settings.db_echo if echo is None else echo
 
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg2://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://") :]
+
     if url.startswith("sqlite"):
         return create_engine(
             url,
@@ -39,9 +44,9 @@ def create_db_engine(database_url: str | None = None, echo: bool | None = None) 
         url,
         echo=use_echo,
         pool_pre_ping=True,
-        pool_recycle=3600,
-        pool_size=10,
-        max_overflow=20,
+        pool_recycle=300,
+        pool_size=2,
+        max_overflow=1,
         future=True,
     )
 

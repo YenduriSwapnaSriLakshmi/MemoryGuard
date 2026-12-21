@@ -122,7 +122,7 @@ def test_encryption_roundtrip_and_memory_isolation(db_session: Session):
     assert cross["memories"] == []
 
 
-def test_memory_expiration_and_api_hides_encrypted_payload(client: TestClient, db_session: Session):
+def test_memory_expiration_and_removed_memory_endpoints(client: TestClient, db_session: Session):
     login = client.post(
         "/api/auth/login",
         json={"email": "patient.demo@memoryguard-synthetic.example", "password": "Patient@12345"},
@@ -130,23 +130,25 @@ def test_memory_expiration_and_api_hides_encrypted_payload(client: TestClient, d
     token = login.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    res = client.post(
-        "/api/memory/analyze",
-        headers=headers,
-        json={"text": "My email is private.user@example.com. My favorite language is Java."},
-    )
-    assert res.status_code == 200
+    # Removed module endpoints must return 404
+    assert client.get("/api/memories", headers=headers).status_code == 404
+    assert client.get("/api/privacy/dashboard", headers=headers).status_code == 404
 
-    list_res = client.get("/api/memories", headers=headers)
-    assert list_res.status_code == 200
-    items = list_res.json()["items"]
-    assert len(items) >= 2
-    for item in items:
-        assert "encrypted_payload" not in item
-        assert "private.user@example.com" not in item["display_content"]
+    patient = db_session.query(User).filter(User.email == "patient.demo@memoryguard-synthetic.example").first()
+    manager = MemoryManager()
+    manager.analyze_and_store_conversation(
+        db_session,
+        user_id=patient.id,
+        user_message="My MRN is MRN-998811. My favorite language is Java.",
+    )
+
+    # Dashboard & audit logs must never expose raw encrypted MRN
+    dash_res = client.get("/api/dashboard", headers=headers)
+    assert dash_res.status_code == 200
+    assert dash_res.json()["stats"]["active_memories"] >= 2
+    assert "MRN-998811" not in str(dash_res.json())
 
     # Force expiration of one memory and verify cleanup_expired_memories expires it
-    patient = db_session.query(User).filter(User.email == "patient.demo@memoryguard-synthetic.example").first()
     mem = db_session.query(Memory).filter(Memory.user_id == patient.id, Memory.status == "active").first()
     mem.expires_at = utc_now() - timedelta(minutes=5)
     db_session.commit()

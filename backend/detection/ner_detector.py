@@ -167,10 +167,6 @@ class NERDetector:
         if self.spacy_model_name in _SHARED_PRESIDIO_CACHE:
             return _SHARED_PRESIDIO_CACHE[self.spacy_model_name]
 
-        if self._ensure_spacy() is None:
-            _SHARED_PRESIDIO_CACHE[self.spacy_model_name] = None
-            return None
-
         try:
             from presidio_analyzer import AnalyzerEngine
             from presidio_analyzer.nlp_engine import NlpEngineProvider
@@ -182,6 +178,11 @@ class NERDetector:
                 }
             )
             nlp_engine = provider.create_engine()
+            # Reuse Presidio's loaded spaCy pipeline in _SHARED_SPACY_CACHE to halve RAM usage (~512MB free tier)
+            if self.spacy_model_name not in _SHARED_SPACY_CACHE and hasattr(nlp_engine, "nlp"):
+                shared_nlp = nlp_engine.nlp.get("en")
+                if shared_nlp is not None:
+                    _SHARED_SPACY_CACHE[self.spacy_model_name] = shared_nlp
             engine = AnalyzerEngine(nlp_engine=nlp_engine, supported_languages=["en"])
             _register_custom_presidio_recognizers(engine)
         except Exception as exc:
@@ -198,6 +199,8 @@ class NERDetector:
 
         results: list[dict] = []
 
+        # Initialize Presidio first so it populates _SHARED_SPACY_CACHE without duplicate model loading
+        presidio = self._ensure_presidio()
         nlp = self._ensure_spacy()
         if nlp is not None:
             try:
@@ -225,7 +228,6 @@ class NERDetector:
             except Exception as exc:
                 logger.warning("spaCy NER execution failed safely: %s", exc)
 
-        presidio = self._ensure_presidio()
         if presidio is not None:
             try:
                 analyzed = presidio.analyze(text=text, language="en")

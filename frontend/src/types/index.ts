@@ -127,67 +127,6 @@ export interface ConversationDetail extends ConversationSummary {
   messages: ChatMessage[];
 }
 
-export interface MemoryItem {
-  memory_id: string;
-  memory_category: string;
-  safe_summary: string;
-  display_content: string;
-  sensitivity_score: number;
-  mss_breakdown?: Record<string, unknown> | null;
-  policy_action: "STORE" | "MASK" | "ENCRYPT" | "TEMPORARY" | "DISCARD";
-  policy_reason: string;
-  is_encrypted: boolean;
-  is_masked: boolean;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  expires_at?: string | null;
-  entities: {
-    id: string;
-    entity_type: string;
-    sensitivity_category: string;
-    detection_source: string;
-    confidence: number;
-    redacted_label: string;
-  }[];
-}
-
-export interface PrivacyDashboardData {
-  metrics: {
-    total_documents_processed: number;
-    total_memories: number;
-    approved_memories: number;
-    approved_memories_stored: number;
-    protected_memories: number;
-    encrypted_memories: number;
-    masked_memories: number;
-    temporary_memories: number;
-    discarded_attempts: number;
-    entities_masked: number;
-    entities_encrypted: number;
-    entities_discarded: number;
-    entities_stored: number;
-    sensitive_entities_detected: number;
-    average_mss: number;
-  };
-  sensitivity_distribution: { band: string; count: number }[];
-  policy_distribution: { action: string; count: number }[];
-  document_privacy_analysis: DocumentEntityAnalysisItem[];
-  decisions_table: {
-    memory_id: string;
-    memory_description: string;
-    category: string;
-    sensitivity_score: number;
-    policy_action: string;
-    encryption_status: boolean;
-    is_masked: boolean;
-    memory_status: string;
-    created_date: string;
-    expiration_date?: string | null;
-  }[];
-  recent_audit_events: AuditLogItem[];
-}
-
 export interface AuditLogItem {
   id: string;
   user_id?: string;

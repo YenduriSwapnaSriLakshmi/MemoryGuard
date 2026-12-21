@@ -3,7 +3,6 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Activity,
   Bot,
-  Brain,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -18,8 +17,6 @@ const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/documents", label: "Medical Documents", icon: FileText },
   { to: "/assistant", label: "AI Assistant", icon: Bot },
-  { to: "/memories", label: "My Memories", icon: Brain },
-  { to: "/privacy-dashboard", label: "Privacy Dashboard", icon: ShieldCheck },
   { to: "/audit-logs", label: "Audit Logs", icon: Activity },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

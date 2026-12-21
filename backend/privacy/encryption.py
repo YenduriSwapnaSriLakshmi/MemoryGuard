@@ -46,25 +46,29 @@ class EncryptionManager:
 
     @staticmethod
     def _derive_keys(key_str: str) -> tuple[bytes, Fernet]:
-        if not key_str or key_str.startswith("CHANGE_ME"):
+        if not key_str or key_str.startswith("CHANGE_ME") or len(key_str) < 16:
             raise EncryptionConfigurationError(
                 "MEMORYGUARD_ENCRYPTION_KEY is not configured. Generate a valid 32-byte key."
             )
         try:
             fernet = Fernet(key_str.encode("utf-8"))
             raw_bytes = base64.urlsafe_b64decode(key_str.encode("utf-8"))
-        except Exception as exc:
-            raise EncryptionConfigurationError(
-                "Invalid MEMORYGUARD_ENCRYPTION_KEY format. Expected 32-byte url-safe base64 key."
-            ) from exc
+            if len(raw_bytes) == 32:
+                aes_key = hashlib.sha256(b"memoryguard-aes256gcm-v1:" + raw_bytes).digest()
+                return aes_key, fernet
+        except Exception:
+            pass
 
-        if len(raw_bytes) != 32:
-            raise EncryptionConfigurationError(
-                "Invalid MEMORYGUARD_ENCRYPTION_KEY length. Expected 32 bytes."
-            )
-        # Domain-separated 256-bit AES key derivation from configured secret
-        aes_key = hashlib.sha256(b"memoryguard-aes256gcm-v1:" + raw_bytes).digest()
-        return aes_key, fernet
+        # Support high-entropy secret strings (e.g. cloud-generated 32+ char secrets) deterministically
+        if len(key_str) >= 24:
+            derived_raw = hashlib.sha256(b"memoryguard-fernet-compat-v1:" + key_str.encode("utf-8")).digest()
+            compat_fernet = Fernet(base64.urlsafe_b64encode(derived_raw))
+            aes_key = hashlib.sha256(b"memoryguard-aes256gcm-v1:" + derived_raw).digest()
+            return aes_key, compat_fernet
+
+        raise EncryptionConfigurationError(
+            "Invalid MEMORYGUARD_ENCRYPTION_KEY format. Expected a 32-byte Fernet key or >=24 char secret."
+        )
 
     @classmethod
     def validate_key(cls, key: str | None = None) -> bool:

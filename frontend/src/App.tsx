@@ -9,8 +9,6 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { DocumentAnalysisPage } from "./pages/DocumentAnalysisPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { LoginPage } from "./pages/LoginPage";
-import { MemoriesPage } from "./pages/MemoriesPage";
-import { PrivacyDashboardPage } from "./pages/PrivacyDashboardPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
@@ -49,8 +47,6 @@ export const App: React.FC = () => (
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="documents/:id/analysis" element={<DocumentAnalysisPage />} />
           <Route path="assistant" element={<AssistantPage />} />
-          <Route path="memories" element={<MemoriesPage />} />
-          <Route path="privacy-dashboard" element={<PrivacyDashboardPage />} />
           <Route path="audit-logs" element={<AuditLogsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

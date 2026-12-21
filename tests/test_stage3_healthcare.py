@@ -58,14 +58,13 @@ def test_dashboard_and_documents_workflow(client: TestClient):
     assert "MRN-882211" not in (doc_data["redacted_summary"] or "")
     assert "encrypted_extracted_text" not in doc_data
 
-    # 3. Conversational memories contain ONLY protected records (no raw plaintext PII or full raw document copy)
-    mem_list = client.get("/api/memories", headers=patient_headers)
-    assert mem_list.status_code == 200
-    assert mem_list.json()["total"] >= 1
-    for item in mem_list.json()["items"]:
-        assert "synth.patient@example.com" not in item["display_content"]
-        assert "9000012345" not in item["display_content"]
-        assert "MRN-882211" not in item["display_content"]
+    # 3. Dashboard reflects uploaded document & encrypted/protected memories without leaking raw PII
+    dash_after = client.get("/api/dashboard", headers=patient_headers)
+    assert dash_after.status_code == 200
+    assert dash_after.json()["stats"]["total_documents"] >= 1
+    assert dash_after.json()["stats"]["active_memories"] >= 1
+    assert "synth.patient@example.com" not in str(dash_after.json())
+    assert "MRN-882211" not in str(dash_after.json())
 
     # 4. Ownership isolation: another user cannot preview, analyze, or delete this document
     assert client.get(f"/api/documents/{doc_data['id']}", headers=admin_headers).status_code == 403

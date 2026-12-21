@@ -84,10 +84,10 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
           <Link
-            to="/privacy-dashboard"
+            to="/audit-logs"
             className="rounded-xl bg-white text-teal-800 px-4 py-2.5 text-sm font-semibold shrink-0 hover:bg-teal-50 transition"
           >
-            View Privacy Dashboard
+            View Audit Logs
           </Link>
         </div>
       </div>

@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
+storage
+uploads
+frontend/node_modules
+frontend/dist
+streamlit
+tests

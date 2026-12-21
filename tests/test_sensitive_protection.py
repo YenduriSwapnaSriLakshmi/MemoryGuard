@@ -225,16 +225,15 @@ def test_document_upload_protection_mask_encrypt_discard_and_isolation(
     ):
         assert sensitive not in llm_prompt_blob
 
-    # Privacy dashboard aggregates real DB metrics without raw values
-    dash_resp = client.get("/api/privacy/dashboard", headers=p_headers)
+    # Dashboard & document analysis aggregate real DB counts without raw values
+    dash_resp = client.get("/api/dashboard", headers=p_headers)
     assert dash_resp.status_code == 200
     dash = dash_resp.json()
-    assert dash["metrics"]["total_documents_processed"] >= 1
-    assert dash["metrics"]["entities_masked"] >= 2
-    assert dash["metrics"]["entities_encrypted"] >= 2
-    assert dash["metrics"]["entities_discarded"] >= 2
-    assert len(dash["document_privacy_analysis"]) >= 5
+    assert dash["stats"]["total_documents"] >= 1
+    assert dash["stats"]["encrypted_memories"] >= 1
+    assert dash["stats"]["discarded_attempts"] >= 1
     assert "MRN-887766" not in str(dash)
+    assert len(a_body["entity_analyses"]) >= 5
 
 
 def test_ocr_image_protection_pipeline(

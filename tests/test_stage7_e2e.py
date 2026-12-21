@@ -112,14 +112,13 @@ def test_stage7_complete_end_to_end_workflow(client: TestClient, monkeypatch: py
     assert "SecretE2EPassword!" not in reply_text
     assert "MRN-991122" not in reply_text
 
-    # 7. Verify Privacy Dashboard & Audit Logs
-    priv_dash = client.get("/api/privacy/dashboard", headers=headers)
-    assert priv_dash.status_code == 200
-    metrics = priv_dash.json()["metrics"]
-    assert metrics["total_documents_processed"] >= 1
-    assert metrics["entities_masked"] >= 1 or metrics["masked_memories"] >= 1
-    assert metrics["encrypted_memories"] >= 1
-    assert metrics["discarded_attempts"] >= 1
+    # 7. Verify Main Dashboard & Audit Logs
+    dash_after = client.get("/api/dashboard", headers=headers)
+    assert dash_after.status_code == 200
+    stats = dash_after.json()["stats"]
+    assert stats["total_documents"] >= 1
+    assert stats["encrypted_memories"] >= 1
+    assert stats["discarded_attempts"] >= 1
 
     audit = client.get("/api/audit-logs", headers=headers)
     assert audit.status_code == 200
